@@ -1,0 +1,2 @@
+# Captured OpenSSL output keeps its original trailing spaces so the reference stays byte-identical.
+lab001/results/native-amd64/environment.txt -whitespace

@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!versions.env
+!apk-sha256.txt
+!scripts/
+!scripts/*.sh
+!policies/
+!policies/*.conf

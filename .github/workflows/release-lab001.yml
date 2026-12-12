@@ -1,0 +1,249 @@
+name: release-lab001
+
+# Tag-only trigger: every published image maps to an immutable git tag
+# named lab001-vX.Y.Z. There is no manual or branch trigger.
+on:
+  push:
+    tags:
+      - 'lab001-v*'
+
+# No permissions by default; each job asks for the minimum it needs.
+permissions: {}
+
+concurrency:
+  group: release-lab001-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/foculoom/scopegrainlabs/lab001
+  REFERENCE_TSV: lab001/results/native-amd64/test-results.tsv
+
+jobs:
+  # 1. Gate: rebuild and run the verified one command verifier on each native
+  #    architecture. Nothing is pushed anywhere in this job.
+  gate:
+    name: gate (${{ matrix.platform }})
+    if: github.repository == 'foculoom/scopegrainlabs'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require a release tag on a commit that is on main
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -eu
+          printf '%s\n' "$TAG_NAME" | grep -Eq '^lab001-v[0-9]+\.[0-9]+\.[0-9]+$' || {
+            printf 'Unexpected tag name: %s\n' "$TAG_NAME" >&2
+            exit 1
+          }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            printf 'Tagged commit %s is not on main\n' "$GITHUB_SHA" >&2
+            exit 1
+          }
+
+      - name: Show Docker versions
+        run: docker version
+
+      - name: Build and run the 10 case verifier (network disabled at runtime)
+        env:
+          DOCKER_DEFAULT_PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -eu
+          ./lab001/scripts/verify-docker.sh "$RUNNER_TEMP/lab001-gate"
+          cat "$RUNNER_TEMP/lab001-gate/docker-runtime.txt"
+          grep -q "platform=$DOCKER_DEFAULT_PLATFORM$" "$RUNNER_TEMP/lab001-gate/docker-runtime.txt"
+          cmp "$REFERENCE_TSV" "$RUNNER_TEMP/lab001-gate/test-results.tsv"
+          test "$(grep -c 'PASS$' "$RUNNER_TEMP/lab001-gate/test-results.tsv")" -eq 10
+
+  # 2. Publish: only after both gates pass. Builds one multi-arch index,
+  #    pushes it, and attests build provenance for the index digest.
+  publish:
+    name: publish
+    needs: gate
+    if: github.repository == 'foculoom/scopegrainlabs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Derive the image tag from the git tag
+        id: ver
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -eu
+          printf 'version=%s\n' "${TAG_NAME#lab001-}" >>"$GITHUB_OUTPUT"
+
+      - name: Set up QEMU (needed to build the arm64 image on an amd64 runner)
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the multi-arch image
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./lab001
+          platforms: linux/amd64,linux/arm64
+          push: true
+          pull: true
+          no-cache: true
+          provenance: false
+          sbom: false
+          tags: ${{ env.IMAGE }}:${{ steps.ver.outputs.version }}
+          labels: |
+            org.opencontainers.image.title=Scope and Grain Lab 001
+            org.opencontainers.image.description=Post-quantum TLS and cryptographic agility lab (OpenSSL 3.5.10, loopback only)
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.ver.outputs.version }}
+            org.opencontainers.image.licenses=MIT
+
+      - name: Attest build provenance for the image digest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+  # 3. Verify the published digest on both native architectures, using the
+  #    same reference table. The release is created only if this passes.
+  verify-published:
+    name: verify published (${{ matrix.platform }})
+    needs: publish
+    if: github.repository == 'foculoom/scopegrainlabs'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull by digest, run without network, compare with the reference
+        env:
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -eu
+          ./tools/verify-image.sh "$IMAGE@$DIGEST" "$PLATFORM" "$REFERENCE_TSV"
+
+  # 4. Release: clean source archives, SHA256SUMS and the image digest.
+  release:
+    name: github release
+    needs: [publish, verify-published]
+    if: github.repository == 'foculoom/scopegrainlabs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the clean source archives
+        env:
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: |
+          set -eu
+          ./tools/make-archive.sh "$VERSION" "$RUNNER_TEMP/release"
+          ls -l "$RUNNER_TEMP/release"
+          cat "$RUNNER_TEMP/release/SHA256SUMS"
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+          VERSION: ${{ needs.publish.outputs.version }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          set -eu
+          notes="$RUNNER_TEMP/notes.md"
+          cat >"$notes" <<'EOF'
+          Lab 001 @VERSION@ (MIT).
+
+          Image, multi-arch (linux/amd64 and linux/arm64), pinned by digest:
+
+              @IMAGE@@@DIGEST@
+
+          Run it:
+
+              docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges @IMAGE@@@DIGEST@
+
+          Verify build provenance:
+
+              gh attestation verify oci://@IMAGE@@@DIGEST@ --repo @REPO@
+
+          Before this release was created, the workflow rebuilt the lab on native
+          amd64 and arm64 runners (10 of 10 cases, result table identical to the
+          reference), and then pulled this digest on both architectures and
+          repeated the check.
+
+          Assets: clean source archives (.zip and .tar.gz, lab001/ tree only, no
+          .git or workflow files) and SHA256SUMS. Check with: sha256sum -c SHA256SUMS
+          EOF
+          sed -i -e "s|@VERSION@|$VERSION|g" -e "s|@IMAGE@|$IMAGE|g" \
+            -e "s|@DIGEST@|$DIGEST|g" -e "s|@REPO@|$GITHUB_REPOSITORY|g" "$notes"
+          gh release create "$TAG_NAME" \
+            "$RUNNER_TEMP/release/lab001-pqc-tls-$VERSION.zip" \
+            "$RUNNER_TEMP/release/lab001-pqc-tls-$VERSION.tar.gz" \
+            "$RUNNER_TEMP/release/SHA256SUMS" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Lab 001 $VERSION" --notes-file "$notes"

@@ -1,0 +1,19 @@
+lab_version=0.1.1
+tool_version=OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+version_mode=locked
+architecture=x86_64
+runtime_label=linux-native-pinned-Alpine-binary
+host_scope=127.0.0.1
+secp256r1:secp384r1:secp521r1:x25519:x448:brainpoolP256r1tls13:brainpoolP384r1tls13:brainpoolP512r1tls13:ffdhe2048:ffdhe3072:ffdhe4096:ffdhe6144:ffdhe8192:MLKEM512:MLKEM768:MLKEM1024:SecP256r1MLKEM768:X25519MLKEM768:SecP384r1MLKEM1024
+subject=CN=lab.test
+issuer=CN=Lab 001 ca
+X509v3 Subject Alternative Name: 
+    DNS:lab.test
+X509v3 Extended Key Usage: 
+    TLS Web Server Authentication
+-----
+-----
+-----
+Certificate request self-signature ok
+subject=CN=lab.test
+server.pem: OK

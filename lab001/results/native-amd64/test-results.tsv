@@ -1,0 +1,11 @@
+test	server_policy	client_offer	protocol	expected	observed	identity	signature	exit_code	result
+T01	classical	X25519	-tls1_3	X25519	X25519	verified	ECDSA_P256_SHA256	0	PASS
+T02	hybrid-required	X25519MLKEM768	-tls1_3	X25519MLKEM768	X25519MLKEM768	verified	ECDSA_P256_SHA256	0	PASS
+T03	hybrid-preferred	X25519MLKEM768	-tls1_3	X25519MLKEM768	X25519MLKEM768	verified	ECDSA_P256_SHA256	0	PASS
+T04	hybrid-preferred	X25519	-tls1_3	X25519	X25519	verified	ECDSA_P256_SHA256	0	PASS
+T05	hybrid-required	X25519	-tls1_3	no_shared_group	no_shared_group	not_verified	none	1	PASS
+T06	classical	X25519MLKEM768	-tls1_3	no_shared_group	no_shared_group	not_verified	none	1	PASS
+T07	hybrid-required	X25519MLKEM768	-tls1_3	wrong_hostname	wrong_hostname	not_verified	none	1	PASS
+T08	hybrid-required	X25519MLKEM768	-tls1_3	untrusted_ca	untrusted_ca	not_verified	none	1	PASS
+T09	hybrid-required	X25519MLKEM768	-tls1_3	X25519MLKEM768	X25519MLKEM768	verified	ECDSA_P256_SHA256	0	PASS
+T10	hybrid-required	X25519	-tls1_2	version_rejected	version_rejected	not_verified	none	1	PASS
