@@ -1,0 +1,15 @@
+*
+!Dockerfile
+!requirements.txt
+!versions.env
+!model-sha256.txt
+!lab002.py
+!queries.tsv
+!corpus/
+!corpus/**/*.py
+!tests/
+!tests/*.py
+!scripts/
+!scripts/run-tests.sh
+!scripts/fetch_model.py
+!scripts/compare_sweep.py
