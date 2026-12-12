@@ -1,0 +1,87 @@
+query_id	split	category	query	expected_doc_ids	check	rationale
+C01	calibration	exact_unique	SGL_SESSION_TTL_S	auth/session.py	only_in:SGL_SESSION_TTL_S	Idle session timeout env var is defined and read only in auth/session.py.
+C02	calibration	exact_unique	build_invoice_number	billing/invoices.py	only_in:build_invoice_number	Function defined only in billing/invoices.py.
+C03	calibration	exact_cross_file	queue.claim	jobs/queue.py	defined:^def claim\(;mentions:claim;min_files:3	claim is defined in jobs/queue.py and called from jobs/worker.py and admin/cli.py.
+C04	calibration	exact_cross_file	on_row_changed	cache/invalidation.py	defined:^def on_row_changed\(;mentions:on_row_changed;min_files:4	Defined in cache/invalidation.py; called from jobs/handlers.py, admin/repair.py and http/views_members.py.
+C05	calibration	conceptual_paraphrase	how do we sign people out automatically after they go quiet for a while?	auth/session.py	none	Idle expiry (last_seen older than SGL_SESSION_TTL_S deletes the session) lives in SessionStore.touch.
+C06	calibration	conceptual_paraphrase	how is an incoming URL matched to the right view function?	http/router.py	none	Router.resolve matches paths against compiled route regexes and returns the view.
+C07	calibration	conceptual_paraphrase	how do older database layouts get upgraded to the newest shape?	storage/migrations.py	none	storage/migrations.py applies forward only schema steps tracked by PRAGMA user_version.
+C08	calibration	no_answer	how are coupon codes and percentage discounts applied to an invoice?		absent:coupon|discount|promo	Near domain: invoices exist, discounts do not.
+C09	calibration	no_answer	where do we cap the number of seats on a plan?		absent:\bseats?\b	Near domain: plans and members exist, seat limits do not.
+C10	calibration	no_answer	where is the audit trail of admin actions written?		absent:audit	Near domain: admin commands exist, an audit trail does not.
+C11	calibration	no_answer	how do customers export their usage history as CSV?		absent:csv|\bexport	Near domain: usage counters are mentioned, exports do not exist.
+C12	calibration	no_answer	how are two accounts merged when the same person signs up twice?		absent:\bmerg	Near domain: accounts exist, merging does not.
+C13	calibration	no_answer	where can a customer pause their subscription for a few months?		absent:\bpaus|suspend	Near domain: subscriptions exist, pausing does not.
+C14	calibration	no_answer	how do we enforce password complexity rules at sign up?		absent:complexity|sign.?up	Near domain: password hashing exists, complexity rules do not.
+E01	test	exact_unique	ERR_IDEMPOTENCY_KEY_MISMATCH	billing/idempotency.py	only_in:ERR_IDEMPOTENCY_KEY_MISMATCH	Error code defined and returned only in billing/idempotency.py; sibling ERR_IDEMPOTENCY_KEY_MISSING lives in http/middleware.py.
+E02	test	exact_unique	SGL_MAX_BACKOFF_MS	jobs/retry.py	only_in:SGL_MAX_BACKOFF_MS	Backoff cap env var read only in jobs/retry.py; sibling SGL_DUNNING_BACKOFF_HOURS lives in billing/dunning.py.
+E03	test	exact_unique	SGL_LOCK_TTL_S	jobs/lock.py	only_in:SGL_LOCK_TTL_S	Lease TTL env var read only in jobs/lock.py; siblings SGL_SESSION_TTL_S and SGL_CACHE_TTL_S live elsewhere.
+E04	test	exact_unique	X-Ledgerline-Signature	webhooks/verify.py	only_in:X-Ledgerline-Signature	Inbound signature header constant exists only in webhooks/verify.py; sibling X-Ledgerline-Delivery lives in webhooks/delivery.py.
+E05	test	exact_unique	compute_proration_credit	billing/proration.py	only_in:compute_proration_credit	Function defined and called only in billing/proration.py.
+E06	test	exact_unique	QuotaExhaustedError	ratelimit/tenant_quota.py	only_in:QuotaExhaustedError	Exception class defined only in ratelimit/tenant_quota.py.
+E07	test	exact_unique	PRAGMA busy_timeout	storage/sqlite_pool.py	only_in:busy_timeout	busy_timeout is set only in the pool's PRAGMA list; other files use other PRAGMAs.
+E08	test	exact_unique	SingleFlightGroup	cache/stampede.py	only_in:SingleFlightGroup	Class defined only in cache/stampede.py.
+E09	test	exact_unique	redact_pan	telemetry/log_redact.py	only_in:redact_pan	Function defined only in telemetry/log_redact.py.
+E10	test	exact_unique	SGL_FEATURE_FLAGS_PATH	config/feature_flags.py	only_in:SGL_FEATURE_FLAGS_PATH	Env var read only in config/feature_flags.py.
+E11	test	exact_unique	argon2id time_cost	auth/password_hashing.py	only_in:argon2id	argon2id parameters appear only in auth/password_hashing.py.
+E12	test	exact_unique	DeadLetterRecord	jobs/dead_letter.py	only_in:DeadLetterRecord	Dataclass defined only in jobs/dead_letter.py; jobs/worker.py imports the module but not the class name.
+E13	test	exact_unique	next_cursor	http/pagination.py	only_in:next_cursor	Response field built only in http/pagination.py.
+E14	test	exact_unique	ERR_CSRF_ORIGIN_MISMATCH	auth/csrf.py	only_in:ERR_CSRF_ORIGIN_MISMATCH	Error code defined only in auth/csrf.py; sibling ERR_IDEMPOTENCY_KEY_MISMATCH lives in billing/idempotency.py.
+E15	test	exact_unique	parse_duration	config/settings.py	only_in:parse_duration	Function defined only in config/settings.py.
+E16	test	exact_unique	ROUND_HALF_EVEN	billing/currency.py	only_in:ROUND_HALF_EVEN	Rounding mode used only in billing/currency.py; tax.py uses ROUND_HALF_UP and proration.py uses ROUND_DOWN.
+E17	test	exact_unique	OUTBOX_BATCH_SIZE	storage/outbox.py	only_in:OUTBOX_BATCH_SIZE	Constant defined only in storage/outbox.py.
+E18	test	exact_unique	traceparent	telemetry/tracing.py	only_in:traceparent	W3C header name appears only in telemetry/tracing.py.
+X01	test	exact_cross_file	run_once	billing/idempotency.py	defined:^def run_once\(;mentions:run_once;min_files:4	Defined in billing/idempotency.py; called from http/views_charges.py, jobs/maintenance_handlers.py and admin/repair.py.
+X02	test	exact_cross_file	enqueue	jobs/queue.py	defined:^def enqueue\(;mentions:enqueue;min_files:5	Defined in jobs/queue.py; called from scheduler, charge, member and inbound webhook views.
+X03	test	exact_cross_file	lock.acquire	jobs/lock.py	defined:^def acquire\(;mentions:acquire;min_files:7	Module function in jobs/lock.py. Pool.acquire in storage/sqlite_pool.py shares the name; acquire appears in 7 files.
+X04	test	exact_cross_file	Pool.acquire	storage/sqlite_pool.py	defined:^    def acquire\(self;mentions:acquire;min_files:7	Method on Pool in storage/sqlite_pool.py. lock.acquire shares the name; the literal string Pool.acquire appears nowhere.
+X05	test	exact_cross_file	TokenBucket.consume	ratelimit/token_bucket.py	defined:def consume\(;mentions:consume;min_files:4	Method defined in ratelimit/token_bucket.py; called as bucket.consume() from three other files.
+X06	test	exact_cross_file	verify_webhook_signature	webhooks/verify.py	defined:^def verify_webhook_signature\(;mentions:verify_webhook_signature;min_files:4	Defined in webhooks/verify.py; called from the inbound view, jobs/handlers.py and admin/repair.py.
+X07	test	exact_cross_file	compute_delivery_signature	webhooks/delivery.py	defined:^def compute_delivery_signature\(;mentions:compute_delivery_signature;min_files:3	Defined in webhooks/delivery.py; near identical compute_signature lives in webhooks/verify.py.
+X08	test	exact_cross_file	SessionStore.touch	auth/session.py	defined:def touch\(;mentions:touch;min_files:4	Method defined in auth/session.py; called as sessions.touch from three other files.
+X09	test	exact_cross_file	check_request	auth/csrf.py	defined:^def check_request\(;mentions:check_request;min_files:4	Defined in auth/csrf.py; called from middleware, pipeline and member views.
+X10	test	exact_cross_file	record_event	storage/outbox.py	defined:^def record_event\(;mentions:record_event;min_files:6	Defined in storage/outbox.py; called from five other files.
+X11	test	exact_cross_file	permissions.require	auth/permissions.py	defined:^def require\(;mentions:require;min_files:5	Defined in auth/permissions.py; called from views and admin commands. require_session and require_idempotency_key are different functions.
+X12	test	exact_cross_file	park	jobs/dead_letter.py	defined:^def park\(;mentions:park;min_files:4	Defined in jobs/dead_letter.py; called from worker, handlers and admin/cli.py.
+X13	test	exact_cross_file	deliver	webhooks/delivery.py	defined:^def deliver\(;mentions:deliver;min_files:4	Defined in webhooks/delivery.py; many files also contain delivery, deliver_webhook or needs_redelivery.
+X14	test	exact_cross_file	new_id	util/ids.py	defined:^def new_id\(;mentions:new_id;min_files:5	Defined in util/ids.py; called from four other files.
+X15	test	exact_cross_file	is_enabled	config/feature_flags.py	defined:^def is_enabled\(;mentions:is_enabled;min_files:4	Defined in config/feature_flags.py; called from pipeline, member views and tool views.
+X16	test	exact_cross_file	backoff_ms	jobs/retry.py	defined:^def backoff_ms\(;mentions:backoff_ms;min_files:4	Defined in jobs/retry.py; called from handlers, admin/cli.py and webhooks/delivery.py.
+X17	test	exact_cross_file	migrations.upgrade	storage/migrations.py	defined:^def upgrade\(;mentions:upgrade;min_files:4	Defined in storage/migrations.py; called from app.py, admin/cli.py and storage/backups.py.
+X18	test	exact_cross_file	FairShare.enter	ratelimit/tenant_quota.py	defined:def enter\(;mentions:enter;min_files:4	Method defined in ratelimit/tenant_quota.py; called as fair_share.enter from three other files.
+P01	test	conceptual_paraphrase	how do we stop one noisy customer from starving everyone else of capacity?	ratelimit/tenant_quota.py	none	FairShare caps any single account's share of the worker pool while other accounts wait. token_bucket.py and sliding_window.py limit one key, not one account against others.
+P02	test	conceptual_paraphrase	what keeps a customer from getting billed twice when their client resends the same call?	billing/idempotency.py	none	run_once replays the stored response for a repeated key instead of charging again.
+P03	test	conceptual_paraphrase	how long do we wait before trying a failed background task again, and does the wait grow?	jobs/retry.py	none	backoff_ms doubles the delay per attempt up to a cap, with jitter.
+P04	test	conceptual_paraphrase	where do we make sure only one machine runs a given piece of work at a time?	jobs/lock.py	none	Lease acquire and renew give one host exclusive ownership; scheduler.py uses it but does not implement it.
+P05	test	conceptual_paraphrase	what stops a flood of identical lookups from hammering the database when a popular entry disappears?	cache/stampede.py	none	SingleFlightGroup collapses concurrent misses for one key into one loader call.
+P06	test	conceptual_paraphrase	how do we confirm an incoming callback really came from our partner and was not forged?	webhooks/verify.py	none	verify_webhook_signature checks the HMAC digest and timestamp tolerance.
+P07	test	conceptual_paraphrase	how is a partial refund worked out when someone switches tiers halfway through the month?	billing/proration.py	none	compute_proration_credit credits the unused fraction of the period on a plan change.
+P08	test	conceptual_paraphrase	where do we mask card numbers so they never show up in diagnostic output?	telemetry/log_redact.py	none	redact_pan replaces Luhn valid digit runs before log records are written.
+P09	test	conceptual_paraphrase	how do we refuse an event notification that arrives a second time?	webhooks/replay_guard.py	none	remember raises DuplicateEvent when the event id was already processed.
+P10	test	conceptual_paraphrase	what happens to work that keeps crashing after every attempt?	jobs/dead_letter.py	none	park moves jobs that exhausted retries into dead_letters for operator review. worker.py calls park but does not define what happens.
+P11	test	conceptual_paraphrase	how do we make sure saved changes and published messages never drift apart?	storage/outbox.py	none	Transactional outbox writes event rows in the same commit as the state change and relays them later.
+P12	test	conceptual_paraphrase	how do we prevent another website from tricking a logged in browser into submitting something on the user's behalf?	auth/csrf.py	none	check_request validates Origin and a per session form token.
+P13	test	conceptual_paraphrase	how are user passwords kept so a leaked table cannot be reversed?	auth/password_hashing.py	none	hash_secret stores a salted slow hash; verify_secret compares in constant time.
+P14	test	conceptual_paraphrase	how do we follow one user action as it hops across several services?	telemetry/tracing.py	none	child_headers propagates the W3C trace id to outgoing calls.
+P15	test	conceptual_paraphrase	how do clients walk through a huge list a little at a time without skipping or repeating rows?	http/pagination.py	none	Keyset pagination with opaque cursors ordered by (created_at, id).
+P16	test	conceptual_paraphrase	what decides whether an unfinished capability is visible to a given customer?	config/feature_flags.py	none	is_enabled applies allow and deny lists, then a stable percentage rollout per account.
+P17	test	conceptual_paraphrase	how do we keep chasing customers whose card was declined?	billing/dunning.py	none	on_charge_declined schedules repeat charge attempts and notices, then cancels.
+P18	test	conceptual_paraphrase	how does the service tell the load balancer it can take traffic yet?	telemetry/health.py	none	readiness returns 503 until warmup, database and schema checks pass.
+N01	test	no_answer	where is GraphQL federation schema stitching configured?		absent:graphql|federation|stitch	No GraphQL code exists.
+N02	test	no_answer	how does SAML 2.0 XML assertion signature validation work?		absent:saml|xml|assertion	No SAML or XML handling exists. webhooks/verify.py validates HMAC signatures, which is a different feature.
+N03	test	no_answer	which module handles WebRTC ICE candidate trickling?		absent:webrtc|ice candidate|trickl	No real time media code exists.
+N04	test	no_answer	where do we rebalance Kafka consumer group partitions?		absent:kafka|consumer group|partition	The corpus has a SQLite outbox and job table, no Kafka.
+N05	test	no_answer	how is the Elasticsearch index mapping migrated?		absent:elasticsearch|opensearch	No search engine integration exists. storage/migrations.py migrates SQLite schema only.
+N06	test	no_answer	where is the Kubernetes horizontal pod autoscaler target set?		absent:kubernetes|autoscal|\bpod\b	No deployment manifests exist.
+N07	test	no_answer	how do we render invoices to PDF with embedded fonts?		absent:pdf|font	billing/invoices.py drafts and finalizes invoices but has no rendering.
+N08	test	no_answer	where are TOTP codes for two factor login verified?		absent:totp|two factor|2fa|one time password	No second factor exists.
+N09	test	no_answer	how are push notifications sent to iOS devices through APNs?		absent:apns|ios|push notification	Only SMTP email is sent.
+N10	test	no_answer	where do we stream multipart file uploads to S3?		absent:multipart|\bs3\b|upload	No file upload handling exists.
+N11	test	no_answer	how does the gRPC streaming interceptor retry dropped calls?		absent:grpc|interceptor|protobuf	No gRPC code exists. jobs/retry.py retries background jobs, a different feature.
+N12	test	no_answer	which code translates the dashboard strings into other languages?		absent:translat|i18n|locale|gettext	No localization exists.
+N13	test	no_answer	where is Redis cluster failover handled?		absent:redis|failover|sentinel	cache/lru.py is an in process cache, not Redis.
+N14	test	no_answer	how do we convert prices using live exchange rates from an FX provider?		absent:exchange rate|\bfx\b|conversion rate	billing/currency.py only rounds amounts in minor units; there is no currency conversion.
+N15	test	no_answer	where are websocket connections upgraded and kept alive with pings?		absent:websocket|\bping	No websocket code exists.
+N16	test	no_answer	how is the machine learning fraud score model loaded?		absent:fraud|machine learning|model\.	No fraud or ML code exists.
+N17	test	no_answer	where do we generate XML sitemaps for search engines?		absent:sitemap|search engine	No SEO code exists.
+N18	test	no_answer	how does the OAuth device authorization flow poll for tokens?		absent:device_code|device authorization|polling interval	auth/oauth_callback.py implements the authorization code flow with PKCE, not the device flow.

@@ -1,0 +1,16 @@
+lab_version=0.2.0
+runtime_label=linux-native-venv-no-network-namespace
+os=Linux-6.18.67+-x86_64-with-glibc2.41
+architecture=x86_64
+cpu=Intel(R) Xeon(R) Processor
+cpu_count=8
+python=3.12.16
+numpy=2.5.5
+onnxruntime=1.32.0
+tokenizers=0.23.3
+model=BAAI/bge-small-en-v1.5 revision=5c38ec7c405ec4b44b94cc5a9bb96e735b38267a
+model_sha256 828e1496d7fabb79cfa4dcd84fa38625c0d3d21da474a00f08db0f559940cf35  model.onnx
+model_sha256 d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66  tokenizer.json
+corpus_documents=56 corpus_file_bytes=57856 indexed_bytes_with_path_line=58936
+queries=86 (calibration 14, test 72)
+onnxruntime_threads=1 latency_repeats=5 top_k=10 rrf_k=60

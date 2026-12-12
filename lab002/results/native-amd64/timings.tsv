@@ -1,0 +1,7 @@
+# Machine dependent. Wall clock on this host, single thread ONNX Runtime; RSS includes the Python interpreter.
+# setup_ms: model file sha256 check, tokenizer and ONNX session load. index_ms: tokenizing or embedding the corpus.
+method	setup_ms	index_ms	total_build_ms	query_p50_ms	query_p95_ms	peak_rss_mb	index_disk_mb	model_disk_mb	latency_samples
+exact_grep	0.00	0.04	0.04	0.172	0.415	17.8	0.000	0.000	430
+bm25	0.00	12.51	12.51	0.029	0.054	18.2	0.087	0.000	430
+semantic	520.06	7292.08	7812.15	7.629	9.712	310.8	0.086	133.805	430
+hybrid_rrf	441.51	7349.13	7790.64	7.763	9.871	315.5	0.173	133.805	430
